@@ -8,6 +8,16 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
+# NemoClaw v0.0.146 (2026-12-05, discussion #15103) + OpenShell 0.0.116 + OpenClaw 2026.10.5.
+# v0.0.146 is pin-only on versions (skipping v0.0.145): blueprint OpenShell min==max 0.0.116,
+# OpenClaw 2026.10.5, Hermes v2026.9.14 (0.21.3) and the node 24.22.1 base are unchanged. Debian
+# security pins moved (OpenSSL 3.5.7 -> 3.5.10 from trixie-security, libc6 +deb13u5,
+# ca-certificates +deb13u1, xz-utils +deb13u2, zlib1g-dev +deb13u1; vim-tiny now from the snapshot)
+# and all resolved 2026-12-06. UPGRADE TRAP: its `upgrade-sandboxes` now flags every sandbox whose
+# registry nemoclawVersion is 0.1.0 (the blueprint version older CLIs recorded) as image-drift stale
+# ("v0.1.0 -> v0.0.146 (downgrade)"), so the installer's `--auto` pass would rebuild EVERY live
+# sandbox on an upgraded box. See docs/runbooks/nemoclaw-version-bumps.md (v0.0.146).
+# Earlier notes (v0.0.144):
 # NemoClaw v0.0.144 (2026-11-13, discussion #14460) + OpenShell 0.0.116 + OpenClaw 2026.10.5.
 # v0.0.144 is the first tag since v0.0.131 to move OpenClaw: 2026.9.2 -> 2026.10.5 (the 2026.10.x
 # pin we waited for after the 2026-10-19 in-sandbox cutover failed). OpenShell min==max 0.0.116,
@@ -151,12 +161,12 @@ NC='\033[0m'
 #     and is exposed to that audit gate and to Debian index drift alike.
 OPENSHELL_VERSION="${OPENSHELL_VERSION:-v0.0.116}"
 OPENSHELL_INSTALL_URL="${OPENSHELL_INSTALL_URL:-https://raw.githubusercontent.com/NVIDIA/OpenShell/main/install.sh}"
-# NemoClaw is pinned to TAG v0.0.144. The NemoClaw ref and OPENCLAW_VERSION
+# NemoClaw is pinned to TAG v0.0.146. The NemoClaw ref and OPENCLAW_VERSION
 # must agree: Dockerfile.base carries a per-version OpenClaw integrity hash
 # (plain npm tarball sha512s), so a version with no ARG entry fails the build.
 # Pin a SHA only as a last resort, never the bare `main` upstream tracks (see
 # the v0.0.88 float outage in docs/runbooks/nemoclaw-version-bumps.md).
-NEMOCLAW_INSTALL_REF="${NEMOCLAW_INSTALL_REF:-${NEMOCLAW_INSTALL_TAG:-v0.0.144}}"
+NEMOCLAW_INSTALL_REF="${NEMOCLAW_INSTALL_REF:-${NEMOCLAW_INSTALL_TAG:-v0.0.146}}"
 NEMOCLAW_SOURCE_URL="${NEMOCLAW_SOURCE_URL:-https://github.com/NVIDIA/NemoClaw.git}"
 OPENCLAW_VERSION="${OPENCLAW_VERSION:-2026.10.5}"
 NEMOCLAW_BASE_IMAGE="${NEMOCLAW_BASE_IMAGE:-ghcr.io/nvidia/nemoclaw/sandbox-base:latest}"

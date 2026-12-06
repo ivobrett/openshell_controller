@@ -871,6 +871,27 @@ sed in the installer has also been a no-op since upstream #12340 (no such litera
 Existing OpenClaw sandboxes stay on 2026.9.2 until rebuilt. The dashboard gateway-switch fix for 2026.10 is already in
 `shared.ts` (32f0dff).
 
+v0.0.146 (2026-12-05, #15103, skipping v0.0.145; tag ec2ac538) is **pin-only on versions**: blueprint OpenShell
+min==max 0.0.116, OpenClaw 2026.10.5, Hermes v2026.9.14 (0.21.3) and node 24.22.1 are unchanged, so only
+`NEMOCLAW_INSTALL_REF` moves. Debian security pins moved (OpenSSL `libssl3t64`/`libssl-dev` 3.5.7-1~deb13u3 →
+3.5.10-1~deb13u1 from trixie-security, `libc6`/`libc-bin` +deb13u5, `ca-certificates` 20250419+deb13u1, `xz-utils`
++deb13u2, `zlib1g-dev` +deb13u1, `vim-tiny` back on the 20260811 snapshot). All resolved 2026-12-06. Our sed unpins
+still match (`e2fsprogs=…+b12`, `procps`, `tmux`, `curl`, `ripgrep`, `libssl-dev`, `zlib1g-dev`), and
+`libssl3t64` stays pinned on purpose (inventory-verified). Installer changes are cosmetic only: a "NemoClaw v1 is
+available … this script installs NemoClaw Classic" notice.
+
+**Live-box trap (verified on Oracle 2026-12-06 with a side-built v0.0.146 CLI, `upgrade-sandboxes --check`):**
+v0.0.146 compares the registry's `nemoclawVersion` with the CLI's package version, and sandboxes created by older CLIs
+recorded `0.1.0` (the blueprint version). Every such sandbox is now reported as
+`NemoClaw image v0.1.0 → v0.0.146 (downgrade)` and counted **stale**, even when its agent version is current
+(`ivos-hermes v0.21.5 unchanged`). OpenClaw sandboxes still on 2026.9.2 are also agent-version stale. `install.sh`
+runs `upgrade-sandboxes --auto` (`recover_preexisting_sandboxes_before_onboard`) whenever pre-existing sandboxes
+exist, and `--auto` **rebuilds every running stale sandbox** (destroy → recreate → restore from backup). On a box
+whose live agents can't pass the whole-home backup (see the 2026-10-17 record in `byovps-controller-upgrade.md`),
+that destroys them. **Do not run the stock installer on a live box at v0.0.146.** Check first with a side-built CLI
+(clone the tag to a scratch dir, `npm ci --ignore-scripts && npm run build:cli`, then
+`node bin/nemoclaw.js upgrade-sandboxes --check`), which is read-only. Fresh boxes are unaffected.
+
 `npm test` baseline is ALL PASS since 2026-11-06 (the old `useSandboxInventory.ts` failure is fixed).
 
 ## A create that dies in ~10 s on "endpoint validation failed … HTTP 500" is NVIDIA, not the bump

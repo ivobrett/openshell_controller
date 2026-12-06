@@ -871,6 +871,58 @@ sed in the installer has also been a no-op since upstream #12340 (no such litera
 Existing OpenClaw sandboxes stay on 2026.9.2 until rebuilt. The dashboard gateway-switch fix for 2026.10 is already in
 `shared.ts` (32f0dff).
 
+v0.0.146 (2026-12-05, #15103, skipping v0.0.145; tag ec2ac538) is **pin-only on versions**: blueprint OpenShell
+min==max 0.0.116, OpenClaw 2026.10.5, Hermes v2026.9.14 (0.21.3) and node 24.22.1 are unchanged, so only
+`NEMOCLAW_INSTALL_REF` moves. Debian security pins moved (OpenSSL `libssl3t64`/`libssl-dev` 3.5.7-1~deb13u3 →
+3.5.10-1~deb13u1 from trixie-security, `libc6`/`libc-bin` +deb13u5, `ca-certificates` 20250419+deb13u1, `xz-utils`
++deb13u2, `zlib1g-dev` +deb13u1, `vim-tiny` back on the 20260811 snapshot). All resolved 2026-12-06. Our sed unpins
+still match (`e2fsprogs=…+b12`, `procps`, `tmux`, `curl`, `ripgrep`, `libssl-dev`, `zlib1g-dev`), and
+`libssl3t64` stays pinned on purpose (inventory-verified). Installer changes are cosmetic only: a "NemoClaw v1 is
+available … this script installs NemoClaw Classic" notice.
+
+**Live-box upgrade traps (both hit 2026-12-06, on Oracle and on a fresh Hetzner v0.0.144 box):**
+
+1. **Spurious "image drift" rebuilds.** v0.0.146's `upgrade-sandboxes` compares each registry row's
+   `nemoclawVersion` with the running CLI's version. Any mismatch counts as stale, and so does a "downgrade". The
+   installed CLI reports **`0.0.0`**: both our wrapper and manidae's template fetch the tag without tags, so there is
+   no `git describe`. A side build from `git clone --branch v0.0.146` reports `0.0.146` instead. So:
+   - Sandboxes created by an older CLI that recorded **`0.1.0`** (Oracle's, created 2026-10-09) show
+     `NemoClaw image v0.1.0 → v0.0.0 (downgrade)` and are rebuilt, even when their agent is current.
+   - Sandboxes created on a fresh manidae box recorded `0.0.0` and are NOT flagged. The Hetzner test box upgraded
+     v0.0.144 → v0.0.146 with "All sandboxes are up to date" and no rebuild.
+   - Independently, any OpenClaw sandbox still on 2026.9.2 (created before v0.0.144) is agent-version stale
+     (→ 2026.10.5) and gets rebuilt.
+
+   `install.sh` runs `upgrade-sandboxes --auto` (`recover_preexisting_sandboxes_before_onboard`) whenever sandboxes
+   exist, and `--auto` rebuilds every running stale sandbox (destroy → recreate → restore from backup). Where the
+   whole-home backup cannot pass (see the 2026-10-17 record in `byovps-controller-upgrade.md`), that destroys the
+   agent. **Before running the installer on a live box, check with the INSTALLED-style CLI**, not a tagged clone:
+   `nemoclaw upgrade-sandboxes --check` after the upgrade is too late. Either compare the registry
+   (`python3 -c 'import json;print({k:v.get("nemoclawVersion") for k,v in json.load(open("/root/.nemoclaw/sandboxes.json"))["sandboxes"].items()})'`)
+   against `0.0.0`, or side-build from a tagless fetch
+   (`git init; git fetch --depth 1 origin v0.0.146; git checkout FETCH_HEAD; npm ci --ignore-scripts; npm run build:cli`;
+   `node bin/nemoclaw.js upgrade-sandboxes --check` is read-only).
+
+2. **"Unsafe npm executable directory …/node/vX/bin" (then `…/lib`).** The installer requires every directory
+   from the npm prefix up to `/` to be owned by root (or the invoking user) and not group/world-writable. nvm
+   unpacks node as uid 1000, so every manidae box and Oracle fails this check. It has existed since ≤v0.0.144, but
+   fresh deploys never reach it because the template runs `npm link` itself instead of NemoClaw's CLI install. Only
+   an in-place upgrade through `install_versioned_nemoclaw_openshell.sh` hits it. It stops before changing anything.
+   Fix: `chown -R root:root /root/.nvm/versions/node/<ver>`, saving `find … ! -user root` first.
+
+3. **`/root/.local/bin/nemoclaw-acp already exists and is not a NemoClaw-managed shim`.** This is the 2026-10-17
+   trap again: v0.0.146 rejects the shim v0.0.135 published. Move it aside, and the installer republishes it.
+
+**Oracle execution record (2026-12-06, v0.0.135 → v0.0.146, zero restarts):** safety copy in
+`/root/upgrade-2026-12-06/safety` (7.3 GB) plus a full `cp -a` of `/opt/nemoclaw-src`. The wrapper ran with a one-off
+patch to `scripts/install.sh` (`patch-install.py` in that folder): `preinstall_backup_and_retire_legacy_gateway`
+returns right after counting sandboxes, and `recover_preexisting_sandboxes_before_onboard` sets
+`_PREEXISTING_SANDBOX_RECOVERY_RAN=true` and returns. Without the second part, the installer falls through to generic
+onboarding and creates a default sandbox. Stock `install.sh` was restored afterwards. Every container start time and
+the gateway PID were unchanged, and both agents round-tripped inference afterwards. ivos-openclaw stays on OpenClaw
+2026.9.2 until a deliberate rebuild. Do not run `nemoclaw <sb> connect` there: the registry still records
+nemotron-3-ultra and `connect` realigns the gateway route to it.
+
 `npm test` baseline is ALL PASS since 2026-11-06 (the old `useSandboxInventory.ts` failure is fixed).
 
 ## A create that dies in ~10 s on "endpoint validation failed … HTTP 500" is NVIDIA, not the bump

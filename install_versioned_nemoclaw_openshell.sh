@@ -13,10 +13,11 @@ NC='\033[0m'
 # OpenClaw 2026.10.5, Hermes v2026.9.14 (0.21.3) and the node 24.22.1 base are unchanged. Debian
 # security pins moved (OpenSSL 3.5.7 -> 3.5.10 from trixie-security, libc6 +deb13u5,
 # ca-certificates +deb13u1, xz-utils +deb13u2, zlib1g-dev +deb13u1; vim-tiny now from the snapshot)
-# and all resolved 2026-12-06. UPGRADE TRAP: its `upgrade-sandboxes` now flags every sandbox whose
-# registry nemoclawVersion is 0.1.0 (the blueprint version older CLIs recorded) as image-drift stale
-# ("v0.1.0 -> v0.0.146 (downgrade)"), so the installer's `--auto` pass would rebuild EVERY live
-# sandbox on an upgraded box. See docs/runbooks/nemoclaw-version-bumps.md (v0.0.146).
+# and all resolved 2026-12-06. LIVE-BOX TRAPS: `upgrade-sandboxes --auto` (run by install.sh) rebuilds
+# sandboxes whose registry nemoclawVersion differs from this CLI's (it reports 0.0.0: the tag is
+# fetched without tags) and OpenClaw sandboxes still on 2026.9.2. The installer also refuses an nvm
+# node tree owned by uid 1000 ("Unsafe npm executable directory"). Fresh deploys hit neither. See
+# docs/runbooks/nemoclaw-version-bumps.md (v0.0.146) before upgrading a box with live agents.
 # Earlier notes (v0.0.144):
 # NemoClaw v0.0.144 (2026-11-13, discussion #14460) + OpenShell 0.0.116 + OpenClaw 2026.10.5.
 # v0.0.144 is the first tag since v0.0.131 to move OpenClaw: 2026.9.2 -> 2026.10.5 (the 2026.10.x

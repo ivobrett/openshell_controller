@@ -928,8 +928,8 @@ v0.0.147 (2026-12-07, #15129; tag 939b4aa) is **pin-only on versions** again: bl
 `Dockerfile.base` are byte-identical to v0.0.146 (our unpins still match). The one image change is the Hermes base
 pin in `agents/hermes/Dockerfile`: v0.0.146's `hermes-sandbox-base@sha256:fd4c0faf…` carried `libssl3t64
 3.5.7-1~deb13u3`, which NemoClaw's own security check rejects (so Hermes builds fell back to a local base);
-v0.0.147 pins `sha256:9d47398a…` with `libssl3t64`/`openssl 3.5.10-1~deb13u1` (checked on amd64's twin arm64 by
-pulling both digests on Oracle). The v0.0.146 live-box traps still apply.
+v0.0.147 pins `sha256:9d47398a…` with `libssl3t64`/`openssl 3.5.10-1~deb13u1` (checked on arm64 by
+pulling both digests on Oracle; the release notes cover amd64). The v0.0.146 live-box traps still apply.
 
 **Oracle execution record (2026-12-07, v0.0.146 → v0.0.147, zero restarts):** `/root/upgrade-2026-12-07`, same
 runner and `patch-install.py` as 2026-12-06 (registry rows still record `nemoclawVersion 0.1.0`, so the `--auto`

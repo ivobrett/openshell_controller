@@ -923,6 +923,24 @@ the gateway PID were unchanged, and both agents round-tripped inference afterwar
 2026.9.2 until a deliberate rebuild. Do not run `nemoclaw <sb> connect` there: the registry still records
 nemotron-3-ultra and `connect` realigns the gateway route to it.
 
+v0.0.147 (2026-12-07, #15129; tag 939b4aa) is **pin-only on versions** again: blueprint OpenShell min==max
+0.0.116, OpenClaw 2026.10.5, Hermes v2026.9.14 (0.21.3), node 24.22.1 unchanged, and the root `Dockerfile` /
+`Dockerfile.base` are byte-identical to v0.0.146 (our unpins still match). The one image change is the Hermes base
+pin in `agents/hermes/Dockerfile`: v0.0.146's `hermes-sandbox-base@sha256:fd4c0faf…` carried `libssl3t64
+3.5.7-1~deb13u3`, which NemoClaw's own security check rejects (so Hermes builds fell back to a local base);
+v0.0.147 pins `sha256:9d47398a…` with `libssl3t64`/`openssl 3.5.10-1~deb13u1` (checked on amd64's twin arm64 by
+pulling both digests on Oracle). The v0.0.146 live-box traps still apply.
+
+**Oracle execution record (2026-12-07, v0.0.146 → v0.0.147, zero restarts):** `/root/upgrade-2026-12-07`, same
+runner and `patch-install.py` as 2026-12-06 (registry rows still record `nemoclawVersion 0.1.0`, so the `--auto`
+rebuild had to be skipped again), plus a copy of the v0.0.146 source in `/opt/nemoclaw-src-v0.0.146`. **Trap 3
+recurred:** `/root/.local/bin/nemoclaw-acp` was again the old v0.0.135 shim (byte-identical to the one saved on
+12-06), so the first attempt stopped before changing anything and the runner restored the source; moving the shim
+aside let the second attempt through, and the installer republished it. Afterwards every container start time and
+the OpenShell gateway process (running since 2026-11-25) were unchanged, the live agents' processes had 12 days of
+uptime, and a throwaway `test-147` **Hermes** sandbox (`onboard --agent hermes`) went Ready in about a minute with
+OpenSSL 3.5.10 and Hermes 0.21.3, inference route unchanged, then was destroyed. `scripts/install.sh` is stock again.
+
 `npm test` baseline is ALL PASS since 2026-11-06 (the old `useSandboxInventory.ts` failure is fixed).
 
 ## A create that dies in ~10 s on "endpoint validation failed … HTTP 500" is NVIDIA, not the bump
